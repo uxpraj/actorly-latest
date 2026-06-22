@@ -1,6 +1,11 @@
 {
   "extends": "expo/tsconfig.base",
   "compilerOptions": {
-    "strict": true
+    "strict": true,
+    "paths": {
+      "@ds": ["../actor-app-ds/src"],
+      "@ds/*": ["../actor-app-ds/src/*"],
+      "@/*": ["./*"]
+    }
   }
 }
