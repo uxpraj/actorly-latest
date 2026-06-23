@@ -26,6 +26,10 @@ export const CITY_OPTIONS = [
 
 export const CITY_MULTI_OPTIONS = CITY_OPTIONS.filter((o) => o.value !== '');
 
+export const EXPERIENCE_OPTIONS = [
+  'Fresher', 'Some Experience', 'Experienced',
+].map((l) => ({ label: l, value: l }));
+
 // Screen-age brackets for chip-based filtering
 export const SCREEN_AGE_OPTIONS = [
   { label: '10-20', value: '10-20', min: 10,  max: 20 },

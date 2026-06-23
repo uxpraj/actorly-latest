@@ -52,7 +52,7 @@ function InfoRow({ label, value }: { label: string; value: string }) {
   return (
     <View style={{ flex: 1, gap: 4 }}>
       <Text variant="caption" className="text-neutral-muted">{label}</Text>
-      <Text variant="body" weight="medium" className="text-neutral-high">{value}</Text>
+      <Text variant="body" weight="medium" className="text-neutral-high" numberOfLines={1}>{value}</Text>
     </View>
   );
 }
@@ -240,7 +240,7 @@ export default function Portfolio() {
                     backgroundColor: tile.bg, borderWidth: 1, borderColor: tile.border,
                   }}>
                     <Text variant="caption" className="text-neutral-muted">{tile.label}</Text>
-                    <Text variant="label" weight="semibold" className="text-neutral-high">{tile.value}</Text>
+                    <Text variant="label" weight="semibold" className="text-neutral-high" numberOfLines={1}>{tile.value}</Text>
                   </View>
                 ))}
               </View>

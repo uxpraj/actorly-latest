@@ -1,6 +1,6 @@
 import {
   ChipGroup, FilterSection, FilterSheet, Header,
-  MultiSelect, RadioGroup, SectionHeader, Text, TextField, Toggle,
+  MultiSelect, RadioGroup, RangeSlider, SectionHeader, Text, TextField, Toggle,
 } from '@ds';
 import { colorTokens } from '@ds/theme/colors';
 import { BriefcaseBusiness, Heart, Plus, Star, UserCheck, Users } from 'lucide-react-native';
@@ -10,10 +10,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useState } from 'react';
 
 import {
-  CITY_MULTI_OPTIONS, GENDER_OPTIONS, LANGUAGE_OPTIONS,
+  CITY_MULTI_OPTIONS, EXPERIENCE_OPTIONS, GENDER_OPTIONS, LANGUAGE_OPTIONS,
   PRODUCTION_TYPE_OPTIONS, ROLE_TYPE_OPTIONS, SCREEN_AGE_OPTIONS,
 } from '@/data/filterOptions';
-import { mockActorProfiles, mockApplicants, mockFilmmaker, mockMycastings } from '@/data/mock';
+import { mockActorProfiles, mockApplicants, mockFilmmaker, mockMycastings, SKIN_TONE_OPTIONS } from '@/data/mock';
+
+const HEIGHT_MIN = 56;
+const HEIGHT_MAX = 78;
+const toInches   = (h?: string) => { const m = h?.match(/(\d+)ft\s*(\d+)in/); return m ? parseInt(m[1]) * 12 + parseInt(m[2]) : 0; };
+const fmtHeight  = (n: number)  => `${Math.floor(n / 12)}ft ${n % 12}in`;
 
 const ANY_GENDER_OPTIONS = [{ label: 'Any', value: '' }, ...GENDER_OPTIONS];
 
@@ -32,6 +37,9 @@ export default function FilmmakerHome() {
   const [cities,          setCities]          = useState<string[]>([]);
   const [ages,            setAges]            = useState<string[]>([]);
   const [hasReel,         setHasReel]         = useState(false);
+  const [heightRange,     setHeightRange]     = useState<[number, number]>([HEIGHT_MIN, HEIGHT_MAX]);
+  const [experience,      setExperience]      = useState<string[]>([]);
+  const [skinTones,       setSkinTones]       = useState<string[]>([]);
 
   const [dRoles,           setDRoles]           = useState<string[]>([]);
   const [dProductionTypes, setDProductionTypes] = useState<string[]>([]);
@@ -40,9 +48,14 @@ export default function FilmmakerHome() {
   const [dCities,          setDCities]          = useState<string[]>([]);
   const [dAges,            setDAges]            = useState<string[]>([]);
   const [dHasReel,         setDHasReel]         = useState(false);
+  const [dHeightRange,     setDHeightRange]     = useState<[number, number]>([HEIGHT_MIN, HEIGHT_MAX]);
+  const [dExperience,      setDExperience]      = useState<string[]>([]);
+  const [dSkinTones,       setDSkinTones]       = useState<string[]>([]);
 
+  const heightActive = heightRange[0] !== HEIGHT_MIN || heightRange[1] !== HEIGHT_MAX;
   const activeFilterCount = roles.length + productionTypes.length + langs.length
-    + cities.length + ages.length + (gender ? 1 : 0) + (hasReel ? 1 : 0);
+    + cities.length + ages.length + (gender ? 1 : 0) + (hasReel ? 1 : 0)
+    + (heightActive ? 1 : 0) + experience.length + skinTones.length;
 
   const searchBarValue = activeFilterCount > 0
     ? `${activeFilterCount} filter${activeFilterCount > 1 ? 's' : ''} active`
@@ -51,18 +64,21 @@ export default function FilmmakerHome() {
   const openSheet = () => {
     setDRoles(roles); setDProductionTypes(productionTypes); setDLangs(langs);
     setDGender(gender); setDCities(cities); setDAges(ages); setDHasReel(hasReel);
+    setDHeightRange(heightRange); setDExperience(experience); setDSkinTones(skinTones);
     setSheetOpen(true);
   };
 
   const applyFilters = () => {
     setRoles(dRoles); setProductionTypes(dProductionTypes); setLangs(dLangs);
     setGender(dGender); setCities(dCities); setAges(dAges); setHasReel(dHasReel);
+    setHeightRange(dHeightRange); setExperience(dExperience); setSkinTones(dSkinTones);
     setSheetOpen(false);
   };
 
   const resetDraft = () => {
     setDRoles([]); setDProductionTypes([]); setDLangs([]);
     setDGender(''); setDCities([]); setDAges([]); setDHasReel(false);
+    setDHeightRange([HEIGHT_MIN, HEIGHT_MAX]); setDExperience([]); setDSkinTones([]);
   };
 
   return (
@@ -237,13 +253,7 @@ export default function FilmmakerHome() {
             </View>
             <View style={{ flex: 1, gap: 6 }}>
               <Text className="font-base-medium text-body text-neutral-subtle">Has Reel</Text>
-              <View
-                style={{
-                  flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-                  borderRadius: 12, borderWidth: 1, borderColor: colorTokens['neutral-disabled'],
-                  backgroundColor: colorTokens['surface'], paddingHorizontal: 12, paddingVertical: 8,
-                }}
-              >
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                 <Text variant="body" className="text-neutral-high">Only with reel</Text>
                 <Toggle value={dHasReel} onValueChange={setDHasReel} size="sm" />
               </View>
@@ -252,6 +262,47 @@ export default function FilmmakerHome() {
         </FilterSection>
         <FilterSection title="Production Type">
           <ChipGroup multiSelect options={PRODUCTION_TYPE_OPTIONS} value={dProductionTypes} onChange={setDProductionTypes} />
+        </FilterSection>
+        <FilterSection title="Height">
+          <RangeSlider
+            min={HEIGHT_MIN} max={HEIGHT_MAX} step={1}
+            value={dHeightRange} onChange={setDHeightRange} showValues={false}
+          />
+          <View style={{ flexDirection: 'row', justifyContent: 'center' }}>
+            <Text variant="label" weight="semibold" className="text-primary-high">
+              {fmtHeight(dHeightRange[0])} – {fmtHeight(dHeightRange[1])}
+            </Text>
+          </View>
+        </FilterSection>
+        <FilterSection title="Experience">
+          <ChipGroup multiSelect options={EXPERIENCE_OPTIONS} value={dExperience} onChange={setDExperience} />
+        </FilterSection>
+        <FilterSection title="Skin Tone">
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
+            {SKIN_TONE_OPTIONS.map((opt) => {
+              const selected = dSkinTones.includes(opt.value);
+              return (
+                <TouchableOpacity
+                  key={opt.value}
+                  onPress={() => setDSkinTones(
+                    selected ? dSkinTones.filter((s) => s !== opt.value) : [...dSkinTones, opt.value]
+                  )}
+                  style={{ alignItems: 'center', gap: 6 }}
+                >
+                  <View style={{
+                    width: 46, height: 46, borderRadius: 1000, borderWidth: 2,
+                    borderColor: selected ? colorTokens['primary-high'] : 'transparent',
+                    alignItems: 'center', justifyContent: 'center',
+                  }}>
+                    <View style={{ width: 40, height: 40, borderRadius: 1000, backgroundColor: opt.color }} />
+                  </View>
+                  <Text variant="label" className={selected ? 'text-primary-high' : 'text-neutral-muted'}>
+                    {opt.label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
         </FilterSection>
         <FilterSection title="Language & Location">
           <View style={{ flexDirection: 'row', gap: 12 }}>

@@ -14,7 +14,7 @@ export default function SignInScreen() {
 
   const handleGoogleSignIn = () => {
     if (role === 'filmmaker') {
-      router.replace('/filmmaker/onboarding');
+      router.replace('/filmmaker/(tabs)');
     } else {
       router.replace('/actor/(tabs)');
     }

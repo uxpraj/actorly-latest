@@ -1,7 +1,7 @@
 import {
   Avatar, Badge, Button, ChipGroup, FilterSection, FilterSheet,
   Header, IconBadge, MultiSelect, OpportunityCard, ProgressBar, RadioGroup,
-  SectionHeader, Text, TextField,
+  RangeSlider, SectionHeader, Text, TextField, Toggle,
 } from '@ds';
 import { colorTokens } from '@ds/theme/colors';
 import {
@@ -10,14 +10,18 @@ import {
 } from 'lucide-react-native';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Image, Pressable, ScrollView, View } from 'react-native';
+import { Image, Pressable, ScrollView, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
-  CITY_MULTI_OPTIONS, GENDER_OPTIONS, LANGUAGE_OPTIONS,
+  CITY_MULTI_OPTIONS, EXPERIENCE_OPTIONS, GENDER_OPTIONS, LANGUAGE_OPTIONS,
   PRODUCTION_TYPE_OPTIONS, ROLE_TYPE_OPTIONS, SCREEN_AGE_OPTIONS,
 } from '@/data/filterOptions';
-import { mockActor, mockActorProfiles, mockCastings } from '@/data/mock';
+import { mockActor, mockActorProfiles, mockCastings, SKIN_TONE_OPTIONS } from '@/data/mock';
+
+const HEIGHT_MIN = 56;
+const HEIGHT_MAX = 78;
+const fmtHeight  = (n: number) => `${Math.floor(n / 12)}ft ${n % 12}in`;
 
 const TIPS = [
   { icon: Star,        text: 'Add a headshot with a neutral background for 2× more profile views.' },
@@ -44,9 +48,20 @@ export default function ActorHome() {
   const [draftCities, setDraftCities] = useState<string[]>([]);
   const [draftAges,   setDraftAges]   = useState<string[]>([]);
   const [sheetVisible, setSheetVisible] = useState(false);
+  const [hasReel,      setHasReel]      = useState(false);
+  const [heightRange,  setHeightRange]  = useState<[number, number]>([HEIGHT_MIN, HEIGHT_MAX]);
+  const [experience,   setExperience]   = useState<string[]>([]);
+  const [skinTones,    setSkinTones]    = useState<string[]>([]);
 
+  const [dHasReel,     setDHasReel]     = useState(false);
+  const [dHeightRange, setDHeightRange] = useState<[number, number]>([HEIGHT_MIN, HEIGHT_MAX]);
+  const [dExperience,  setDExperience]  = useState<string[]>([]);
+  const [dSkinTones,   setDSkinTones]   = useState<string[]>([]);
+
+  const heightActive = heightRange[0] !== HEIGHT_MIN || heightRange[1] !== HEIGHT_MAX;
   const activeFilterCount = filterRoles.length + filterTypes.length + filterLangs.length
-    + filterCities.length + filterAges.length + (filterGender ? 1 : 0);
+    + filterCities.length + filterAges.length + (filterGender ? 1 : 0)
+    + (hasReel ? 1 : 0) + (heightActive ? 1 : 0) + experience.length + skinTones.length;
   const isFiltered = activeFilterCount > 0;
 
   const searchBarValue = activeFilterCount > 0
@@ -60,6 +75,10 @@ export default function ActorHome() {
     setDraftGender(filterGender);
     setDraftCities(filterCities);
     setDraftAges(filterAges);
+    setDHasReel(hasReel);
+    setDHeightRange(heightRange);
+    setDExperience(experience);
+    setDSkinTones(skinTones);
     setSheetVisible(true);
   };
 
@@ -70,6 +89,10 @@ export default function ActorHome() {
     setFilterGender(draftGender);
     setFilterCities(draftCities);
     setFilterAges(draftAges);
+    setHasReel(dHasReel);
+    setHeightRange(dHeightRange);
+    setExperience(dExperience);
+    setSkinTones(dSkinTones);
     setSheetVisible(false);
   };
 
@@ -80,6 +103,10 @@ export default function ActorHome() {
     setDraftGender('');
     setDraftCities([]);
     setDraftAges([]);
+    setDHasReel(false);
+    setDHeightRange([HEIGHT_MIN, HEIGHT_MAX]);
+    setDExperience([]);
+    setDSkinTones([]);
   };
 
   const filteredCastings = mockCastings.filter((c) => {
@@ -137,8 +164,8 @@ export default function ActorHome() {
           {/* Photo (left) | Name + Tiles (right) */}
           <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 12 }}>
             <Image
-              source={{ uri: mockActor.photos[0] ?? undefined }}
-              style={{ width: 88, height: 88, borderRadius: 16, backgroundColor: colorTokens['surface-subtle'] }}
+              source={require('@/assets/lookboard/1.jpg')}
+              style={{ width: 88, height: 88, borderRadius: 16, backgroundColor: colorTokens['surface-subtle'], borderWidth: 1, borderColor: colorTokens['neutral-faint'] }}
               resizeMode="cover"
             />
             <View style={{ flex: 1, gap: 6 }}>
@@ -371,16 +398,16 @@ export default function ActorHome() {
                     style={{ width: '100%', height: '100%' }}
                     resizeMode="cover"
                   />
-                  {actor.isPremium && (
-                    <View
-                      className="bg-stone-600 px-8 py-2"
-                      style={{ position: 'absolute', bottom: 0, left: 0, borderTopRightRadius: 4 }}
-                    >
-                      <Text variant="label" weight="medium" className="text-white">
-                        Premium
-                      </Text>
-                    </View>
-                  )}
+                  <View
+                    style={{
+                      position: 'absolute', bottom: 0, left: 0, borderTopRightRadius: 4,
+                      backgroundColor: '#9A5F1F', paddingHorizontal: 8, paddingVertical: 2,
+                    }}
+                  >
+                    <Text variant="label" weight="medium" className="text-white">
+                      Premium
+                    </Text>
+                  </View>
                 </View>
                 <View style={{ padding: 10, gap: 2 }}>
                   <Text variant="body" weight="semibold" className="text-neutral-high" numberOfLines={1}>
@@ -496,6 +523,7 @@ export default function ActorHome() {
         onApply={applyFilters}
         onReset={resetDraft}
       >
+        {/* ── ARCHIVED: Casting Filters — restore if needed ──
         <FilterSection title="Gender" divider={false}>
           <RadioGroup direction="horizontal" options={ANY_GENDER_OPTIONS} value={draftGender} onChange={setDraftGender} />
         </FilterSection>
@@ -517,6 +545,82 @@ export default function ActorHome() {
         </FilterSection>
         <FilterSection title="Open to Work in Locations">
           <MultiSelect label="Cities" options={CITY_MULTI_OPTIONS} value={draftCities} onChange={setDraftCities} placeholder="All Cities" />
+        </FilterSection>
+        ── END ARCHIVED ── */}
+
+        <FilterSection title="Gender" divider={false}>
+          <RadioGroup direction="horizontal" options={ANY_GENDER_OPTIONS} value={draftGender} onChange={setDraftGender} />
+        </FilterSection>
+        <FilterSection title="Screen Age">
+          <ChipGroup multiSelect options={SCREEN_AGE_OPTIONS} value={draftAges} onChange={setDraftAges} />
+        </FilterSection>
+        <FilterSection title="Role & Has Reel">
+          <View style={{ flexDirection: 'row', gap: 12 }}>
+            <View style={{ flex: 1 }}>
+              <MultiSelect label="Role" options={ROLE_TYPE_OPTIONS} value={draftRoles} onChange={setDraftRoles} placeholder="Any role" />
+            </View>
+            <View style={{ flex: 1, gap: 6 }}>
+              <Text className="font-base-medium text-body text-neutral-subtle">Has Reel</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Text variant="body" className="text-neutral-high">Only with reel</Text>
+                <Toggle value={dHasReel} onValueChange={setDHasReel} size="sm" />
+              </View>
+            </View>
+          </View>
+        </FilterSection>
+        <FilterSection title="Production Type">
+          <ChipGroup multiSelect options={PRODUCTION_TYPE_OPTIONS} value={draftTypes} onChange={setDraftTypes} />
+        </FilterSection>
+        <FilterSection title="Height">
+          <RangeSlider
+            min={HEIGHT_MIN} max={HEIGHT_MAX} step={1}
+            value={dHeightRange} onChange={setDHeightRange} showValues={false}
+          />
+          <View style={{ flexDirection: 'row', justifyContent: 'center' }}>
+            <Text variant="label" weight="semibold" className="text-primary-high">
+              {fmtHeight(dHeightRange[0])} – {fmtHeight(dHeightRange[1])}
+            </Text>
+          </View>
+        </FilterSection>
+        <FilterSection title="Experience">
+          <ChipGroup multiSelect options={EXPERIENCE_OPTIONS} value={dExperience} onChange={setDExperience} />
+        </FilterSection>
+        <FilterSection title="Skin Tone">
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>
+            {SKIN_TONE_OPTIONS.map((opt) => {
+              const selected = dSkinTones.includes(opt.value);
+              return (
+                <TouchableOpacity
+                  key={opt.value}
+                  onPress={() => setDSkinTones(
+                    selected ? dSkinTones.filter((s) => s !== opt.value) : [...dSkinTones, opt.value]
+                  )}
+                  style={{ alignItems: 'center', gap: 6 }}
+                >
+                  <View style={{
+                    width: 46, height: 46, borderRadius: 1000, borderWidth: 2,
+                    borderColor: selected ? colorTokens['primary-high'] : 'transparent',
+                    alignItems: 'center', justifyContent: 'center',
+                  }}>
+                    <View style={{ width: 40, height: 40, borderRadius: 1000, backgroundColor: opt.color }} />
+                  </View>
+                  <Text variant="label" className={selected ? 'text-primary-high' : 'text-neutral-muted'}>
+                    {opt.label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </FilterSection>
+        <FilterSection title="Language & Location">
+          <View style={{ flexDirection: 'row', gap: 12 }}>
+            <View style={{ flex: 1 }}>
+              <MultiSelect label="Language" options={LANGUAGE_OPTIONS} value={draftLangs} onChange={setDraftLangs} placeholder="Any language" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <MultiSelect label="Cities" options={CITY_MULTI_OPTIONS} value={draftCities} onChange={setDraftCities} placeholder="All Cities" />
+            </View>
+          </View>
         </FilterSection>
       </FilterSheet>
     </View>
